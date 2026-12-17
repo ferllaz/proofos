@@ -65,8 +65,8 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    ports:
-      - "3000:80"
+    expose:
+      - "80"
 
 volumes:
   postgres_data:
