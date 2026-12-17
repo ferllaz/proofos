@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -9,12 +11,24 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.exceptions import register_exception_handlers
 from app.schemas.common import HealthResponse
+from app.services.s3_service import ensure_bucket_exists
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    try:
+        ensure_bucket_exists()
+    except Exception:
+        pass
+    yield
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

@@ -18,6 +18,28 @@ ALLOWED_MIME_TYPES: dict[str, tuple[Literal["PHOTO", "DOCUMENT"], str, int]] = {
 }
 
 
+def _get_internal_s3_client() -> BaseClient:
+    settings = get_settings()
+    return boto3.client(
+        "s3",
+        endpoint_url=settings.S3_ENDPOINT_URL,
+        aws_access_key_id=settings.S3_ACCESS_KEY,
+        aws_secret_access_key=settings.S3_SECRET_KEY,
+        region_name=settings.S3_REGION,
+        config=Config(signature_version="s3v4"),
+    )
+
+
+def ensure_bucket_exists() -> None:
+    """Create the S3 bucket if it does not already exist."""
+    settings = get_settings()
+    client = _get_internal_s3_client()
+    try:
+        client.head_bucket(Bucket=settings.S3_BUCKET_NAME)
+    except Exception:
+        client.create_bucket(Bucket=settings.S3_BUCKET_NAME)
+
+
 def _get_public_s3_client() -> BaseClient:
     settings = get_settings()
     endpoint = settings.S3_PUBLIC_ENDPOINT_URL or settings.S3_ENDPOINT_URL

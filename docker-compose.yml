@@ -17,7 +17,7 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -28,23 +28,6 @@ services:
       - "9001:9001"
     volumes:
       - minio_data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin};
-      mc mb -p local/${S3_BUCKET_NAME:-proofos-uploads} || true;
-      exit 0;
-      "
 
   backend:
     build:
@@ -54,8 +37,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
+      minio:
+        condition: service_started
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://proofos:proofos_secret@postgres:5432/proofos}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-to-a-strong-random-secret-key-at-least-32-chars}
